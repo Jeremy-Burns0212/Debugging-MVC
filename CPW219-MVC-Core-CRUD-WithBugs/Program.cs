@@ -10,6 +10,23 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
+// Apply pending EF Core migrations and seed database on startup
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<StudentDbContext>();
+        context.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        // In a real app you might log this. For development let the exception bubble if needed.
+        Console.WriteLine($"An error occurred while migrating the database: {ex.Message}");
+        throw;
+    }
+}
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -21,14 +38,14 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthorization();
+// Serve static files (wwwroot, lib, css, js)
+app.UseStaticFiles();
 
-app.MapStaticAssets();
+app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 
 app.Run();
